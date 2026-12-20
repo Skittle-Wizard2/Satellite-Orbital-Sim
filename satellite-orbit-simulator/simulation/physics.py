@@ -1,6 +1,8 @@
 import numpy as np
 
 MU_EARTH = 398600.4418  # km^3 / s^2
+EARTH_J2_REFERENCE_RADIUS = 6371.0  # km; matches the project's J2 reference
+J2_EARTH = 1.08262668e-3  # dimensionless
 
 
 def gravitational_acceleration(position: np.ndarray) -> np.ndarray:
@@ -34,6 +36,36 @@ def gravitational_acceleration(position: np.ndarray) -> np.ndarray:
 
     acceleration = -MU_EARTH * position_array / (radius ** 3)
     return acceleration.astype(float, copy=False)
+
+
+def j2_acceleration(position: np.ndarray) -> np.ndarray:
+    """Return Earth point-mass plus zonal J2 acceleration in an ECI frame.
+
+    The z axis is assumed aligned with Earth's rotation/symmetry axis. Units are
+    km and seconds. This is a fixed-axis, first-order zonal model; it does not
+    include Earth rotation in the coordinates or higher gravity harmonics.
+    """
+    position_array = np.asarray(position, dtype=float)
+    if position_array.shape != (3,) or not np.all(np.isfinite(position_array)):
+        raise ValueError("position must be a finite 3D vector.")
+
+    radius_squared = float(np.dot(position_array, position_array))
+    if radius_squared == 0.0:
+        raise ValueError("position magnitude cannot be zero.")
+
+    x, y, z = position_array
+    z_fraction = z * z / radius_squared
+    point_mass = -MU_EARTH * position_array / radius_squared**1.5
+    correction = (
+        1.5 * J2_EARTH * MU_EARTH * EARTH_J2_REFERENCE_RADIUS**2
+        / radius_squared**2.5
+    )
+    return point_mass + correction * np.array(
+        [x * (5.0 * z_fraction - 1.0),
+         y * (5.0 * z_fraction - 1.0),
+         z * (5.0 * z_fraction - 3.0)],
+        dtype=float,
+    )
 
 
 def state_derivative(time: float, state: np.ndarray) -> np.ndarray:
@@ -70,4 +102,16 @@ def state_derivative(time: float, state: np.ndarray) -> np.ndarray:
     derivative = np.empty(6, dtype=float)
     derivative[:3] = velocity
     derivative[3:] = acceleration
+    return derivative
+
+
+def j2_state_derivative(time: float, state: np.ndarray) -> np.ndarray:
+    """State derivative for Earth point-mass plus J2 gravity."""
+    del time
+    state_array = np.asarray(state, dtype=float)
+    if state_array.shape != (6,) or not np.all(np.isfinite(state_array)):
+        raise ValueError("state must be a finite six-element [r, v] vector.")
+    derivative = np.empty(6, dtype=float)
+    derivative[:3] = state_array[3:]
+    derivative[3:] = j2_acceleration(state_array[:3])
     return derivative

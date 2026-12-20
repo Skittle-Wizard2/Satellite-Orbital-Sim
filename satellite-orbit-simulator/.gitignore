@@ -2,3 +2,28 @@
 __pycache__/
 .pytest_cache/
 *.pyc
+
+# Local credentials and Streamlit secrets (keep .env.example templates visible).
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Temporary runtime files. Research datasets and reports are intentionally not
+# globally ignored; review generated artifacts individually before publishing.
+*.duckdb.wal
+*.log
+*.tmp
+.release-*-venv/
+.release-qa-demo/
+*.joblib
+*.pkl
+*.pem
+*.key
+*.html
+experiments/v1_demo/results/
+
+# Keep generated telemetry and experiment artifacts local.
+experiments/**/results/
+*.duckdb
+*.parquet

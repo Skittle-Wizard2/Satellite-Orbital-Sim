@@ -1,0 +1,10 @@
+* text=auto
+*.py text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.toml text eol=lf
+*.csv -text whitespace=cr-at-eol
+*.json -text whitespace=cr-at-eol
+*.parquet binary
+*.duckdb binary
+*.png binary

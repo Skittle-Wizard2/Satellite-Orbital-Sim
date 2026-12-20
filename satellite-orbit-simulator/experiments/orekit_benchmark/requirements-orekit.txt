@@ -1,0 +1,2 @@
+# Isolated external reference runtime; install in a separate venv, not the project .venv.
+orekit-jpype[jdk4py]==13.1.9.1

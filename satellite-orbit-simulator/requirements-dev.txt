@@ -1,0 +1,3 @@
+# Optional test tooling. Install after the application dependencies.
+-r requirements.txt
+pytest>=8,<10

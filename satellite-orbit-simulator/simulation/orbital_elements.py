@@ -51,7 +51,7 @@ def orbital_elements_to_state(
     omega = np.deg2rad(omega_deg)
     nu = np.deg2rad(nu_deg)
 
-    p = a * (1.0 - e**2)
+    p = a * (1.0 - e) * (1.0 + e)
     r_pqw = np.array(
         [
             p * np.cos(nu) / (1.0 + e * np.cos(nu)),

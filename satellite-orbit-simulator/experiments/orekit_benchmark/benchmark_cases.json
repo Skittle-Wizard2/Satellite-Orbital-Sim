@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "description": "Matched Cartesian propagation cases for simulator versus Orekit.",
+  "epoch": "2000-01-01T00:00:00 TAI (elapsed-seconds benchmark; no UTC/EOP data required)",
+  "constants": {
+    "mu_km3_s2": 398600.4418,
+    "j2_reference_radius_km": 6371.0,
+    "j2": 0.00108262668
+  },
+  "frame": "SimulatorECI: pseudo-inertial identity orientation on Orekit GCRF axes; z fixed along the simulator's idealized symmetry axis.",
+  "cases": [
+    {"case_id":"two_body_near_circular","force_model":"two_body","a_km":7000.0,"e":0.001,"i_deg":28.5,"raan_deg":20.0,"argp_deg":55.0,"nu_deg":10.0,"orbits":3,"sample_step_s":120.0},
+    {"case_id":"two_body_eccentric","force_model":"two_body","a_km":9000.0,"e":0.22,"i_deg":63.4,"raan_deg":135.0,"argp_deg":275.0,"nu_deg":210.0,"orbits":3,"sample_step_s":180.0},
+    {"case_id":"two_body_inclined_phase","force_model":"two_body","a_km":12000.0,"e":0.08,"i_deg":97.0,"raan_deg":12.0,"argp_deg":175.0,"nu_deg":155.0,"orbits":3,"sample_step_s":240.0},
+    {"case_id":"j2_moderate_inclination","force_model":"j2","a_km":7200.0,"e":0.02,"i_deg":50.0,"raan_deg":35.0,"argp_deg":70.0,"nu_deg":15.0,"orbits":16,"sample_step_s":300.0},
+    {"case_id":"j2_near_polar","force_model":"j2","a_km":7000.0,"e":0.03,"i_deg":88.5,"raan_deg":120.0,"argp_deg":40.0,"nu_deg":80.0,"orbits":16,"sample_step_s":300.0},
+    {"case_id":"j2_retrograde","force_model":"j2","a_km":9000.0,"e":0.15,"i_deg":120.0,"raan_deg":250.0,"argp_deg":110.0,"nu_deg":240.0,"orbits":16,"sample_step_s":300.0}
+  ]
+}
