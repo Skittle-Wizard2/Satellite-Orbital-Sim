@@ -1,6 +1,8 @@
 [theme]
 base = "dark"
-primaryColor = "#41C8D4"
-backgroundColor = "#081625"
-secondaryBackgroundColor = "#10263D"
-textColor = "#E7F1FA"
+primaryColor = "#FFFFFF"
+backgroundColor = "#080808"
+secondaryBackgroundColor = "#181818"
+textColor = "#F5F5F5"
+borderColor = "#424242"
+chartCategoricalColors = ["#FFFFFF", "#B0B0B0", "#DADADA", "#909090"]

@@ -44,7 +44,18 @@ def _orbital_period(a_km: float) -> float:
     return 2.0 * np.pi * np.sqrt(a_km**3 / MU_EARTH)
 
 
+def plot_chart(figure, *, width):
+    """Use line patterns as well as luminance to distinguish data series."""
+    patterns = ("solid", "dash", "dot", "dashdot", "longdash", "longdashdot")
+    for index, trace in enumerate(figure.data):
+        if trace.type == "scatter":
+            trace.line.dash = patterns[index % len(patterns)]
+    st.plotly_chart(figure, width=width)
+
+
 st.set_page_config(page_title="Satellite Orbit Simulator", layout="wide")
+# Keep embedded Plotly controls and Streamlit status colors achromatic.
+st.html("<style>[data-testid='stAlert'], iframe, [data-testid='stPlotlyChart'] {filter: grayscale(1)}</style>")
 PROJECT = Path(__file__).resolve().parent
 st.sidebar.caption("SATELLITE  /  MISSION LAB")
 workspace_view = st.sidebar.radio("Workspace", ["Orbit Simulator", "Mission Analytics", "Mission Health / Anomaly Detection"])
@@ -89,9 +100,9 @@ if workspace_view == "Mission Health / Anomaly Detection":
                 fig.add_trace(go.Scatter(x=[r["elapsed_time_s"] for r in selected_rows], y=[r["altitude_observed_km"] for r in selected_rows], name="Observed altitude", mode="lines+markers"))
                 fig.update_layout(title="Measured and physical-reference altitude", xaxis_title="Elapsed time (s)", yaxis_title="Altitude (km)", template="plotly_white")
                 for event in selected_events:
-                    fig.add_vrect(x0=event["start_time_s"], x1=event["end_time_s"], fillcolor="red", opacity=.18, line_width=0,
+                    fig.add_vrect(x0=event["start_time_s"], x1=event["end_time_s"], fillcolor="#bbbbbb", opacity=.18, line_width=0,
                                   annotation_text=f"Injected: {event['anomaly_type']}", annotation_position="top left")
-                st.plotly_chart(fig, width="stretch")
+                plot_chart(fig, width="stretch")
                 st.metric("Point recall", f"{metrics['point_level'][method]['recall']:.3f}")
                 st.metric("False-positive rate", f"{metrics['point_level'][method]['false_positive_rate']:.3f}")
                 st.dataframe(selected_rows, width="stretch")
@@ -105,8 +116,8 @@ if workspace_view == "Mission Health / Anomaly Detection":
                 score_fig.update_layout(title="Detector score and predicted alarms (score is not a probability)",
                     xaxis_title="Elapsed time (s)", yaxis_title="Anomaly score", yaxis2={"title":"Alarm", "overlaying":"y", "side":"right", "range":[-0.05,1.05]})
                 for event in selected_events:
-                    score_fig.add_vrect(x0=event["start_time_s"], x1=event["end_time_s"], fillcolor="red", opacity=.18, line_width=0)
-                st.plotly_chart(score_fig, width="stretch")
+                    score_fig.add_vrect(x0=event["start_time_s"], x1=event["end_time_s"], fillcolor="#bbbbbb", opacity=.18, line_width=0)
+                plot_chart(score_fig, width="stretch")
             st.subheader("Injected event ground truth")
             st.dataframe(selected_events, width="stretch")
         with evaluation_tab:
@@ -117,9 +128,9 @@ if workspace_view == "Mission Health / Anomaly Detection":
             st.dataframe(metrics_rows, width="stretch")
             cm = metrics["point_level"][method]["confusion_matrix"]
             cm_fig = go.Figure(data=go.Heatmap(z=cm, x=["Predicted normal", "Predicted anomaly"],
-                y=["True normal", "True anomaly"], text=cm, texttemplate="%{text}", colorscale="Blues"))
+                y=["True normal", "True anomaly"], text=cm, texttemplate="%{text}", colorscale="Greys"))
             cm_fig.update_layout(title=f"{method} held-out confusion matrix")
-            st.plotly_chart(cm_fig, width="stretch")
+            plot_chart(cm_fig, width="stretch")
             st.dataframe([{"anomaly_family": family, **value}
                 for family, value in metrics["by_anomaly_family"][method].items()], width="stretch")
         with provenance_tab:
@@ -156,7 +167,7 @@ if workspace_view == "Mission Analytics":
             for run_id, records in records_by_run.items():
                 fig.add_trace(go.Scatter(x=[r["elapsed_time_s"] / 3600 for r in records], y=[r[metric] for r in records], mode="lines", name=labels[run_id]))
             fig.update_layout(xaxis_title="Elapsed time (hours)", yaxis_title=metric, legend_title="Configuration")
-            st.plotly_chart(fig, width="stretch")
+            plot_chart(fig, width="stretch")
             st.dataframe([{ "run_id": run_id, "rows": len(rows), "initial_altitude_km": rows[0]["altitude_km"], "final_altitude_km": rows[-1]["altitude_km"], "specific_energy_change_km2_s2": rows[-1]["specific_energy_km2_s2"]-rows[0]["specific_energy_km2_s2"] } for run_id, rows in records_by_run.items()], width="stretch")
             if selected:
                 st.dataframe(records_by_run[selected[0]], width="stretch")
@@ -488,22 +499,22 @@ history_figures = trajectory_history_figures(
     orbit_cache["records"], drag_enabled=orbit_cache["drag_properties"] is not None
 )
 with diagnostic_tabs[0]:
-    st.plotly_chart(history_figures["altitude"], width="stretch")
-    st.plotly_chart(history_figures["speed"], width="stretch")
+    plot_chart(history_figures["altitude"], width="stretch")
+    plot_chart(history_figures["speed"], width="stretch")
     if orbit_cache["drag_properties"] is not None:
-        st.plotly_chart(history_figures["density"], width="stretch")
-        st.plotly_chart(history_figures["drag_acceleration"], width="stretch")
-    st.plotly_chart(history_figures["radius"], width="stretch")
+        plot_chart(history_figures["density"], width="stretch")
+        plot_chart(history_figures["drag_acceleration"], width="stretch")
+    plot_chart(history_figures["radius"], width="stretch")
 with diagnostic_tabs[1]:
     st.caption("Classical elements are osculating values computed from each Cartesian sample; undefined angles remain null.")
-    st.plotly_chart(history_figures["semimajor_axis"], width="stretch")
-    st.plotly_chart(history_figures["eccentricity"], width="stretch")
-    st.plotly_chart(history_figures["inclination"], width="stretch")
-    st.plotly_chart(history_figures["raan"], width="stretch")
-    st.plotly_chart(history_figures["argument_of_periapsis"], width="stretch")
-    st.plotly_chart(history_figures["periapsis_altitude"], width="stretch")
-    st.plotly_chart(history_figures["apoapsis_altitude"], width="stretch")
-    st.plotly_chart(history_figures["period"], width="stretch")
+    plot_chart(history_figures["semimajor_axis"], width="stretch")
+    plot_chart(history_figures["eccentricity"], width="stretch")
+    plot_chart(history_figures["inclination"], width="stretch")
+    plot_chart(history_figures["raan"], width="stretch")
+    plot_chart(history_figures["argument_of_periapsis"], width="stretch")
+    plot_chart(history_figures["periapsis_altitude"], width="stretch")
+    plot_chart(history_figures["apoapsis_altitude"], width="stretch")
+    plot_chart(history_figures["period"], width="stretch")
 with diagnostic_tabs[2]:
     st.write(diagnostics["energy_interpretation"])
     st.write(diagnostics["hz_interpretation"])
@@ -514,8 +525,8 @@ with diagnostic_tabs[2]:
     diagnostic_columns[1].metric("Max relative energy change", "undefined" if energy_relative is None else f"{energy_relative:.3e}")
     hz_relative = diagnostics["max_relative_hz_change"]
     diagnostic_columns[2].metric("Max relative h_z change", "undefined" if hz_relative is None else f"{hz_relative:.3e}")
-    st.plotly_chart(history_figures["energy_change"], width="stretch")
-    st.plotly_chart(history_figures["axial_momentum_change"], width="stretch")
+    plot_chart(history_figures["energy_change"], width="stretch")
+    plot_chart(history_figures["axial_momentum_change"], width="stretch")
 with diagnostic_tabs[3]:
     if orbit_cache["comparison_states"] is not None:
         comparison = orbit_cache["comparison"]
@@ -527,7 +538,7 @@ with diagnostic_tabs[3]:
             reference_name=f"{comparison['reference_force_model']} / drag={comparison['reference_drag_enabled']}",
             comparison_name=f"{comparison['comparison_force_model']} / drag={comparison['comparison_drag_enabled']}",
         )
-        st.plotly_chart(comparison_figure, width="stretch")
+        plot_chart(comparison_figure, width="stretch")
     else:
         st.info("Choose a matched comparison in the sidebar and rerun to calculate configuration differences.")
     st.download_button(

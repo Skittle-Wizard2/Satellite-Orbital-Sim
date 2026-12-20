@@ -35,15 +35,15 @@ def orbit_scene_figure(states: np.ndarray, times_s: np.ndarray, initial_state: n
     x_surface, y_surface, z_surface = earth_surface_mesh(earth_radius_km)
     x, y, z = positions.T
     earth = go.Surface(x=x_surface, y=y_surface, z=z_surface, opacity=0.76,
-                       colorscale=[[0, "#3d7dd8"], [1, "#163d78"]],
+                       colorscale=[[0, "#999999"], [1, "#303030"]],
                        showscale=False, hoverinfo="skip", name="Earth")
-    orbit = go.Scatter3d(x=x, y=y, z=z, mode="lines", line={"color": "#4edce5", "width": 4}, name="Orbit trajectory")
+    orbit = go.Scatter3d(x=x, y=y, z=z, mode="lines", line={"color": "#bbbbbb", "width": 4, "dash": "dash"}, name="Orbit trajectory")
     start = go.Scatter3d(x=[initial[0]], y=[initial[1]], z=[initial[2]], mode="markers",
-                         marker={"size": 8, "color": "#b0ccf1"}, name="Initial")
+                         marker={"size": 7, "symbol": "diamond-open", "color": "#eeeeee"}, name="Initial")
     trail = go.Scatter3d(x=x[:selected + 1], y=y[:selected + 1], z=z[:selected + 1], mode="lines",
-                         line={"color": "#ffb703", "width": 4}, name="Travelled path")
+                         line={"color": "#ffffff", "width": 4}, name="Travelled path")
     marker = go.Scatter3d(x=[x[selected]], y=[y[selected]], z=[z[selected]], mode="markers",
-                          marker={"size": 10, "color": "#ffd166"}, name="Selected sample")
+                          marker={"size": 9, "color": "#ffffff", "line": {"color": "#111111", "width": 2}}, name="Selected sample")
     frame_indices = np.unique(np.linspace(0, len(times) - 1, min(len(times), max_frames), dtype=int))
     frames = []
     steps = []
@@ -51,9 +51,9 @@ def orbit_scene_figure(states: np.ndarray, times_s: np.ndarray, initial_state: n
         index = int(raw_index)
         frames.append(go.Frame(data=[
             go.Scatter3d(x=x[:index + 1], y=y[:index + 1], z=z[:index + 1], mode="lines",
-                          line={"color": "#ffb703", "width": 4}),
+                          line={"color": "#ffffff", "width": 4}),
             go.Scatter3d(x=[x[index]], y=[y[index]], z=[z[index]], mode="markers",
-                          marker={"size": 10, "color": "#ffd166"}),
+                          marker={"size": 9, "color": "#ffffff", "line": {"color": "#111111", "width": 2}}),
         ], traces=[3, 4], name=str(index)))
         steps.append({"method": "animate", "args": [[str(index)], {"mode": "immediate",
             "frame": {"duration": speed_ms, "redraw": True}, "transition": {"duration": 0}}],
@@ -61,22 +61,22 @@ def orbit_scene_figure(states: np.ndarray, times_s: np.ndarray, initial_state: n
     active = int(np.argmin(np.abs(frame_indices - selected)))
     figure = go.Figure(data=[earth, orbit, start, trail, marker], frames=frames)
     figure.update_layout(
-        height=530, paper_bgcolor="#0c2036", font={"color": "#cde0ef"},
+        height=530, paper_bgcolor="#101010", font={"color": "#f0f0f0"},
         template="plotly_dark", scene_camera={"eye": {"x": 0.85, "y": -1.25, "z": 1.06}},
         scene={"xaxis_title": "ECI x (km)", "yaxis_title": "ECI y (km)",
                "zaxis_title": "ECI z (km)", "aspectmode": "cube",
-               "xaxis": {"range": [-extent, extent], "showbackground": False}, "yaxis": {"range": [-extent, extent], "showbackground": False},
-               "zaxis": {"range": [-extent, extent], "showbackground": False}},
+               "xaxis": {"range": [-extent, extent], "showbackground": False, "gridcolor": "#484848", "zerolinecolor": "#777777"}, "yaxis": {"range": [-extent, extent], "showbackground": False, "gridcolor": "#484848", "zerolinecolor": "#777777"},
+               "zaxis": {"range": [-extent, extent], "showbackground": False, "gridcolor": "#484848", "zerolinecolor": "#777777"}},
         margin={"l": 24, "r": 28, "b": 34, "t": 68},
         legend={"orientation": "h", "yanchor": "bottom", "y": 1.01, "xanchor": "left", "x": 0},
-        updatemenus=[{"type": "buttons", "showactive": False, "x": 1.0, "y": 1.15, "direction": "left", "bgcolor": "#20405a",
+        updatemenus=[{"type": "buttons", "showactive": False, "x": 1.0, "y": 1.15, "direction": "left", "bgcolor": "#303030",
                       "buttons": [{"label": "Play", "method": "animate", "args": [None, {
                           "fromcurrent": True, "frame": {"duration": speed_ms, "redraw": True},
                           "transition": {"duration": 0}, "mode": "immediate"}]},
                                  {"label": "Pause", "method": "animate", "args": [[None], {
                                      "mode": "immediate", "frame": {"duration": 0, "redraw": True},
                                      "transition": {"duration": 0}}]}]}],
-        sliders=[{"active": active, "pad": {"t": 30},
+        sliders=[{"active": active, "bgcolor": "#aaaaaa", "activebgcolor": "#ffffff", "bordercolor": "#888888", "pad": {"t": 30},
                   "currentvalue": {"prefix": "Elapsed time: ", "suffix": " s"}, "steps": steps}],
     )
     return figure
