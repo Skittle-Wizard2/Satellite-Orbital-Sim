@@ -55,10 +55,25 @@ def plot_chart(figure, *, width):
 
 st.set_page_config(page_title="Satellite Orbit Simulator", layout="wide")
 # Keep embedded Plotly controls and Streamlit status colors achromatic.
-st.html("<style>[data-testid='stAlert'], iframe, [data-testid='stPlotlyChart'] {filter: grayscale(1)}</style>")
+st.html("""
+<style>
+[data-testid='stAlert'], iframe, [data-testid='stPlotlyChart'] {filter:grayscale(1)}
+[data-testid='stMainBlockContainer'] {padding:3.7rem clamp(1rem,3vw,3.25rem) 2rem}
+[data-testid='stSidebarUserContent'] {padding-top:3.5rem}
+[data-testid='stMetricValue'] {font:500 1.2rem ui-monospace,Consolas,monospace}
+[data-testid='stExpander'] details {border:0;border-top:1px solid #363636;border-radius:0}
+.run-heading {display:flex;align-items:baseline;justify-content:space-between;
+              flex-wrap:wrap;gap:.4rem;border-bottom:1px solid #444;padding-bottom:.65rem}
+.run-heading strong {font-size:1.25rem;font-weight:550;letter-spacing:-.02em}
+.run-heading span,.reading small {color:#aaa;font-size:.82rem}
+.reading {display:flex;align-items:baseline;justify-content:space-between;
+          gap:.5rem;border-bottom:1px solid #303030;padding:.56rem 0;flex-wrap:wrap}
+.reading span {color:#ccc;font-size:.88rem}
+.reading b {font:500 1rem ui-monospace,Consolas,monospace;white-space:nowrap}
+</style>
+""")
 PROJECT = Path(__file__).resolve().parent
-st.sidebar.caption("SATELLITE  /  MISSION LAB")
-workspace_view = st.sidebar.radio("Workspace", ["Orbit Simulator", "Mission Analytics", "Mission Health / Anomaly Detection"])
+workspace_view = st.sidebar.selectbox("Workspace", ["Orbit Simulator", "Mission Analytics", "Mission Health / Anomaly Detection"])
 if workspace_view == "Mission Health / Anomaly Detection":
     import json
 
@@ -193,9 +208,6 @@ if workspace_view == "Mission Analytics":
             else:
                 st.write("No recorded failed runs.")
     st.stop()
-st.title("Orbit explorer")
-st.caption("Earth-centered inertial frame  ·  Position in km  ·  Velocity in km/s  ·  Apply sidebar edits with Generate Orbit.")
-
 if "orbit_cache" not in st.session_state:
     st.session_state.orbit_cache = None
 if "timeline_index" not in st.session_state:
@@ -204,7 +216,7 @@ if "playback_speed" not in st.session_state:
     st.session_state.playback_speed = "1x"
 
 with st.sidebar:
-    with st.expander("Orbit geometry", expanded=True):
+    with st.expander("Initial orbit", expanded=True):
         a_km = st.number_input("Semi-major axis (km)", value=7000.0, min_value=1000.0, step=100.0)
         e_value = st.number_input("Eccentricity", value=0.001, format="%.6f", min_value=0.0, max_value=0.999999, step=0.001)
         i_deg = st.number_input("Inclination (deg)", value=51.6, min_value=0.0, max_value=180.0, step=0.1)
@@ -408,32 +420,38 @@ initial_state = orbit_cache["initial_state"]
 times = orbit_cache["times"]
 states = orbit_cache["states"]
 final_state = states[-1]
-initial_position = initial_state[:3]
-final_position = final_state[:3]
-final_velocity = final_state[3:]
-
 orbital_period = _orbital_period(orbit_cache["a_km"])
-final_distance = float(np.linalg.norm(final_position))
-final_altitude = final_distance - EARTH_RADIUS_KM
+submitted_config = orbit_cache["configuration"]
+gravity = "Two-body" if orbit_cache["force_model"] == "two_body" else "Two-body + J₂"
+if orbit_cache["drag_properties"] is not None:
+    gravity += " + drag"
+st.html(
+    '<div class="run-heading"><strong>Orbit propagation</strong>'
+    f'<span>{gravity} &nbsp; / &nbsp; {submitted_config["method"]} &nbsp; / &nbsp; '
+    f'{times[-1]:,.1f} s &nbsp; / &nbsp; {len(times):,} samples</span></div>'
+)
+
 
 def reset_timeline():
     st.session_state.timeline_index = 0
 
 
+scene, controls = st.columns([2.4, 1], gap="medium")
 current = orbit_cache["records"][st.session_state.timeline_index]
-cards = st.columns(4)
-for card, label, value in zip(cards, ["Altitude (km)", "Speed (km/s)", "Initial period (min)", "Specific energy (km²/s²)"],
-        [f"{current['altitude_km']:,.2f}", f"{current['speed_km_s']:.4f}",
-         f"{orbital_period/60:.2f}", f"{current['specific_energy_km2_s2']:.4f}"]):
-    card.metric(label, value, border=True)
-
-controls, scene = st.columns([1, 3])
-playback_speed_label = controls.selectbox(
-    "Playback speed",
-    options=list(PLAYBACK_SPEEDS),
-    key="playback_speed",
-)
-controls.button("Reset animation", on_click=reset_timeline)
+controls.metric("Snapshot", f"{current['elapsed_time_s']:,.1f} s")
+readings = [
+    ("Altitude", f"{current['altitude_km']:,.2f}", "km"),
+    ("Speed", f"{current['speed_km_s']:.4f}", "km/s"),
+    ("Initial period", f"{orbital_period/60:.2f}", "min"),
+    ("Specific energy", f"{current['specific_energy_km2_s2']:.4f}", "km²/s²"),
+]
+if orbit_cache["comparison"] is not None:
+    peak = orbit_cache["comparison"]["max_position_separation_km"]
+    readings.append(("Peak separation", f"{peak:.4g}", "km"))
+controls.html("".join(
+    f'<div class="reading"><span>{label}</span><b>{value} <small>{unit}</small></b></div>'
+    for label, value, unit in readings
+))
 
 timeline_index = controls.slider(
     "Timeline",
@@ -443,12 +461,14 @@ timeline_index = controls.slider(
     help="Select the propagated sample used for the snapshot metrics.",
 )
 
-current_time = float(times[timeline_index])
+playback_speed_label = controls.selectbox(
+    "Playback speed", options=list(PLAYBACK_SPEEDS), key="playback_speed",
+)
+controls.button("Reset animation", on_click=reset_timeline)
+controls.caption("Play moves the marker. Timeline selects the sample shown here.")
 current_state = states[timeline_index]
 current_position = current_state[:3]
-current_velocity = current_state[3:]
 current_distance = float(np.linalg.norm(current_position))
-current_altitude = current_distance - EARTH_RADIUS_KM
 
 fig = orbit_scene_figure(
     states,
@@ -457,34 +477,20 @@ fig = orbit_scene_figure(
     speed_ms=PLAYBACK_SPEEDS[playback_speed_label],
     selected_frame=timeline_index,
 )
-controls.metric("Snapshot", f"{current_time:,.1f} s")
-controls.caption("Timeline sets the reported snapshot. Play animates the 3D scene independently.")
-controls.caption(f"{orbit_cache['force_model']} · {orbit_cache['configuration']['method']} · {len(times):,} samples")
-if orbit_cache["comparison"] is not None:
-    controls.metric("Peak separation", f"{orbit_cache['comparison']['max_position_separation_km']:.4g} km")
-    controls.caption(orbit_cache["comparison"]["mode"])
 with scene:
     # Embed Plotly with frame registration and offline JavaScript.
     st.iframe(fig.to_html(include_plotlyjs=True, full_html=False, auto_play=False,
                                 config={"displaylogo": False, "responsive": True}), height=550)
 
-st.subheader("Orbit state summary")
-submitted_config = orbit_cache["configuration"]
-st.caption(
-    f"Displaying the last submitted run: {submitted_config['force_model']} gravity, "
-    f"{submitted_config['method']}, rtol={submitted_config['rtol']:.1e}, "
-    f"atol={submitted_config['atol']:.1e}; a sidebar edit takes effect after Generate Orbit."
-)
-gravity_label = "Two body" if orbit_cache["force_model"] == "two_body" else "Two body + J2"
-drag_label = "drag disabled"
-if orbit_cache["drag_properties"] is not None:
-    drag_label = f"drag enabled ({type(orbit_cache['atmosphere_model']).__name__})"
-st.caption(f"Gravity: {gravity_label}; {drag_label}")
+st.markdown("**State vectors** &nbsp; · &nbsp; Earth-centered inertial frame")
 st.dataframe([
     {"State": label, **dict(zip(("x (km)", "y (km)", "z (km)", "vx (km/s)", "vy (km/s)", "vz (km/s)"), row))}
     for label, row in [("Initial", initial_state), ("Snapshot", current_state), ("Final", final_state)]
 ], hide_index=True, width="stretch")
-st.caption(f"Snapshot radius {current_distance:,.3f} km · Initial period {orbital_period:,.2f} s")
+st.caption(
+    f"Radius {current_distance:,.3f} km · Initial period {orbital_period:,.2f} s · "
+    f"rtol {submitted_config['rtol']:.1e} · atol {submitted_config['atol']:.1e}"
+)
 
 current_record = orbit_cache["records"][timeline_index]
 if orbit_cache["drag_properties"] is not None:
@@ -550,6 +556,3 @@ with diagnostic_tabs[3]:
         export_payload(submitted_config, orbit_cache["records"], diagnostics, orbit_cache["comparison"]),
         file_name="orbit_simulation.json", mime="application/json",
     )
-
-st.write("Trajectory samples:", len(times))
-st.write("Time range:", f"{times[0]:.2f} s to {times[-1]:.2f} s")

@@ -37,13 +37,13 @@ def orbit_scene_figure(states: np.ndarray, times_s: np.ndarray, initial_state: n
     earth = go.Surface(x=x_surface, y=y_surface, z=z_surface, opacity=0.76,
                        colorscale=[[0, "#999999"], [1, "#303030"]],
                        showscale=False, hoverinfo="skip", name="Earth")
-    orbit = go.Scatter3d(x=x, y=y, z=z, mode="lines", line={"color": "#bbbbbb", "width": 4, "dash": "dash"}, name="Orbit trajectory")
+    orbit = go.Scatter3d(x=x, y=y, z=z, mode="lines", line={"color": "#bbbbbb", "width": 4, "dash": "dash"}, name="Orbit")
     start = go.Scatter3d(x=[initial[0]], y=[initial[1]], z=[initial[2]], mode="markers",
                          marker={"size": 7, "symbol": "diamond-open", "color": "#eeeeee"}, name="Initial")
     trail = go.Scatter3d(x=x[:selected + 1], y=y[:selected + 1], z=z[:selected + 1], mode="lines",
-                         line={"color": "#ffffff", "width": 4}, name="Travelled path")
+                         line={"color": "#ffffff", "width": 4}, name="Track")
     marker = go.Scatter3d(x=[x[selected]], y=[y[selected]], z=[z[selected]], mode="markers",
-                          marker={"size": 9, "color": "#ffffff", "line": {"color": "#111111", "width": 2}}, name="Selected sample")
+                          marker={"size": 9, "color": "#ffffff", "line": {"color": "#111111", "width": 2}}, name="Satellite")
     frame_indices = np.unique(np.linspace(0, len(times) - 1, min(len(times), max_frames), dtype=int))
     frames = []
     steps = []
@@ -61,15 +61,15 @@ def orbit_scene_figure(states: np.ndarray, times_s: np.ndarray, initial_state: n
     active = int(np.argmin(np.abs(frame_indices - selected)))
     figure = go.Figure(data=[earth, orbit, start, trail, marker], frames=frames)
     figure.update_layout(
-        height=530, paper_bgcolor="#101010", font={"color": "#f0f0f0"},
+        height=530, paper_bgcolor="#080808", font={"color": "#f0f0f0"},
         template="plotly_dark", scene_camera={"eye": {"x": 0.85, "y": -1.25, "z": 1.06}},
         scene={"xaxis_title": "ECI x (km)", "yaxis_title": "ECI y (km)",
                "zaxis_title": "ECI z (km)", "aspectmode": "cube",
-               "xaxis": {"range": [-extent, extent], "showbackground": False, "gridcolor": "#484848", "zerolinecolor": "#777777"}, "yaxis": {"range": [-extent, extent], "showbackground": False, "gridcolor": "#484848", "zerolinecolor": "#777777"},
-               "zaxis": {"range": [-extent, extent], "showbackground": False, "gridcolor": "#484848", "zerolinecolor": "#777777"}},
-        margin={"l": 24, "r": 28, "b": 34, "t": 68},
-        legend={"orientation": "h", "yanchor": "bottom", "y": 1.01, "xanchor": "left", "x": 0},
-        updatemenus=[{"type": "buttons", "showactive": False, "x": 1.0, "y": 1.15, "direction": "left", "bgcolor": "#303030",
+               "xaxis": {"range": [-extent, extent], "showbackground": False, "gridcolor": "#313131", "zerolinecolor": "#777777"}, "yaxis": {"range": [-extent, extent], "showbackground": False, "gridcolor": "#313131", "zerolinecolor": "#777777"},
+               "zaxis": {"range": [-extent, extent], "showbackground": False, "gridcolor": "#313131", "zerolinecolor": "#777777"}},
+        margin={"l": 24, "r": 28, "b": 34, "t": 56},
+        legend={"orientation": "h", "yanchor": "bottom", "y": 1.0, "xanchor": "left", "x": 0},
+        updatemenus=[{"type": "buttons", "showactive": False, "x": 1.0, "y": 1.12, "direction": "left", "bgcolor": "#202020", "bordercolor": "#555555",
                       "buttons": [{"label": "Play", "method": "animate", "args": [None, {
                           "fromcurrent": True, "frame": {"duration": speed_ms, "redraw": True},
                           "transition": {"duration": 0}, "mode": "immediate"}]},
@@ -77,7 +77,7 @@ def orbit_scene_figure(states: np.ndarray, times_s: np.ndarray, initial_state: n
                                      "mode": "immediate", "frame": {"duration": 0, "redraw": True},
                                      "transition": {"duration": 0}}]}]}],
         sliders=[{"active": active, "bgcolor": "#aaaaaa", "activebgcolor": "#ffffff", "bordercolor": "#888888", "pad": {"t": 30},
-                  "currentvalue": {"prefix": "Elapsed time: ", "suffix": " s"}, "steps": steps}],
+                  "currentvalue": { "prefix": "t = ", "suffix": " s"}, "steps": steps}],
     )
     return figure
 
