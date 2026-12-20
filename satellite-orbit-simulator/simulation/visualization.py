@@ -67,9 +67,9 @@ def orbit_scene_figure(states: np.ndarray, times_s: np.ndarray, initial_state: n
                "zaxis_title": "ECI z (km)", "aspectmode": "cube",
                "xaxis": {"range": [-extent, extent], "showbackground": False, "gridcolor": "#313131", "zerolinecolor": "#777777"}, "yaxis": {"range": [-extent, extent], "showbackground": False, "gridcolor": "#313131", "zerolinecolor": "#777777"},
                "zaxis": {"range": [-extent, extent], "showbackground": False, "gridcolor": "#313131", "zerolinecolor": "#777777"}},
-        margin={"l": 24, "r": 28, "b": 34, "t": 56},
-        legend={"orientation": "h", "yanchor": "bottom", "y": 1.0, "xanchor": "left", "x": 0},
-        updatemenus=[{"type": "buttons", "showactive": False, "x": 1.0, "y": 1.12, "direction": "left", "bgcolor": "#202020", "bordercolor": "#555555",
+        margin={"l": 24, "r": 28, "b": 34, "t": 86},
+        legend={"orientation": "h", "yanchor": "bottom", "font": {"size": 11}, "y": 1.0, "xanchor": "left", "x": 0},
+        updatemenus=[{"type": "buttons", "showactive": False, "x": 1.0, "y": 1.23, "direction": "left", "bgcolor": "#202020", "bordercolor": "#555555",
                       "buttons": [{"label": "Play", "method": "animate", "args": [None, {
                           "fromcurrent": True, "frame": {"duration": speed_ms, "redraw": True},
                           "transition": {"duration": 0}, "mode": "immediate"}]},
