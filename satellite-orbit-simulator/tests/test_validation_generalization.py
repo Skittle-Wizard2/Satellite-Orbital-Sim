@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import csv
+
 import numpy as np
 
 from anomaly_detection.generalization import expanded_scenarios, protocol_assignments, validate_scenario_partition
@@ -90,10 +92,36 @@ def test_density_sweep_is_matched_coordinate_model_disagreement_not_observation_
     assert all(row["f107_sfu"] == row["f107a_sfu"] == 140.0 and row["ap_daily"] == 4.0 for row in rows)
 
 
-def test_decay_analysis_uses_common_times_and_matched_two_body_j2_pairs():
+def test_decay_analysis_uses_common_times_and_matched_two_body_j2_pairs(tmp_path, monkeypatch):
+    from experiments.validation_generalization import run_atmospheric_benchmark as benchmark
+
+    # Linear synthetic histories isolate interpolation from the atmospheric models.
+    # The first series ends at 60 s. The second brackets that time at 0 and 120 s.
+    history = []
+    for altitude in range(200, 601, 100):
+        for gravity in ("two_body", "j2"):
+            for model, end, rate in (("exponential", 60, .001), ("nrlmsise00", 120, .003)):
+                for t in (end, 0):
+                    radius = 6371 + altitude - rate * t
+                    history.append(dict(
+                        scenario_id=f"{gravity}_{model}_drag", initial_altitude_km=altitude,
+                        time_s=t, altitude_geocentric_km=radius - 6371,
+                        semimajor_axis_osculating_km=radius, eccentricity_osculating=0,
+                        density_used_kg_m3=1e-12, drag_acceleration_magnitude_km_s2=1e-9,
+                        specific_point_mass_energy_km2_s2=-398600.4418 / (2 * radius),
+                        specific_total_j2_energy_km2_s2=-398600.4418 / (2 * radius) - .01,
+                    ))
+    with (tmp_path / "orbital_decay_timeseries.csv").open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(history[0]))
+        writer.writeheader()
+        writer.writerows(history)
+    monkeypatch.setattr(benchmark, "SOURCE", tmp_path)
     rows = common_window_decay()
     assert len(rows) == 10
     assert {row["gravity_configuration"] for row in rows} == {"two_body", "J2"}
     assert {row["initial_altitude_km"] for row in rows} == {200.0, 300.0, 400.0, 500.0, 600.0}
     assert all(row["common_elapsed_time_days"] > 0 for row in rows)
     assert all(np.isfinite(row["nrlmsise_minus_exp_semimajor_axis_km"]) for row in rows)
+    for row in rows:
+        assert row["common_elapsed_time_days"] == 60 / 86400
+        assert np.isclose(row["nrlmsise_minus_exp_semimajor_axis_km"], -.12, atol=1e-10, rtol=0)
